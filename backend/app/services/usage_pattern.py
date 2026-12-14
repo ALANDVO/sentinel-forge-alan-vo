@@ -242,10 +242,11 @@ class UsagePatternService:
             )
 
         # Calculate daily average rates
-        days_span = max(
-            1,
-            (recent_records[-1].timestamp - recent_records[0].timestamp).days,
-        )
+        time_span = recent_records[-1].timestamp - recent_records[0].timestamp
+        if time_span.total_seconds() > 0:
+            days_span = time_span.total_seconds() / 86400.0
+        else:
+            days_span = 1.0
         daily_tokens = sum(r.tokens_consumed for r in recent_records) / days_span
         daily_requests = sum(r.requests_made for r in recent_records) / days_span
 
