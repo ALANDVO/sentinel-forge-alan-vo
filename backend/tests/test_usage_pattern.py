@@ -275,3 +275,67 @@ class TestUsagePredictionWithMultipleData:
         # Usage decreased from 50000->30000 tokens and 500->300 requests, trend should be decreasing
         assert data["tokens_trend"] == "decreasing"
         assert data["requests_trend"] == "decreasing"
+
+
+class TestAlertCheckThresholdsTriggered:
+    """Tests for check_alerts when thresholds are triggered."""
+
+    def test_check_alerts_tokens_warning_triggered(self, client: TestClient) -> None:
+        """Check alerts reports warning when tokens exceed warning threshold."""
+        # Free tier warning at 50000 tokens
+        client.post(
+            "/api/v1/usage",
+            json={"subscription_tier": "free", "tokens_consumed": 60000, "requests_made": 100, "duration_seconds": 3600},
+        )
+
+        resp = client.get("/api/v1/usage/alerts/free")
+        assert resp.status_code == 200
+        data = resp.json()
+        assert data["tokens_status"] == "warning"
+        assert data["tokens_warning_triggered"] is True
+        assert data["tokens_critical_triggered"] is False
+
+    def test_check_alerts_tokens_critical_triggered(self, client: TestClient) -> None:
+        """Check alerts reports critical when tokens exceed critical threshold."""
+        # Free tier critical at 80000 tokens
+        client.post(
+            "/api/v1/usage",
+            json={"subscription_tier": "free", "tokens_consumed": 90000, "requests_made": 100, "duration_seconds": 3600},
+        )
+
+        resp = client.get("/api/v1/usage/alerts/free")
+        assert resp.status_code == 200
+        data = resp.json()
+        assert data["tokens_status"] == "critical"
+        assert data["tokens_critical_triggered"] is True
+        assert data["tokens_warning_triggered"] is True
+
+    def test_check_alerts_requests_warning_triggered(self, client: TestClient) -> None:
+        """Check alerts reports warning when requests exceed warning threshold."""
+        # Free tier warning at 500 requests
+        client.post(
+            "/api/v1/usage",
+            json={"subscription_tier": "free", "tokens_consumed": 1000, "requests_made": 600, "duration_seconds": 3600},
+        )
+
+        resp = client.get("/api/v1/usage/alerts/free")
+        assert resp.status_code == 200
+        data = resp.json()
+        assert data["requests_status"] == "warning"
+        assert data["requests_warning_triggered"] is True
+        assert data["requests_critical_triggered"] is False
+
+    def test_check_alerts_requests_critical_triggered(self, client: TestClient) -> None:
+        """Check alerts reports critical when requests exceed critical threshold."""
+        # Free tier critical at 800 requests
+        client.post(
+            "/api/v1/usage",
+            json={"subscription_tier": "free", "tokens_consumed": 1000, "requests_made": 900, "duration_seconds": 3600},
+        )
+
+        resp = client.get("/api/v1/usage/alerts/free")
+        assert resp.status_code == 200
+        data = resp.json()
+        assert data["requests_status"] == "critical"
+        assert data["requests_critical_triggered"] is True
+        assert data["requests_warning_triggered"] is True
