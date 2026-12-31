@@ -27,7 +27,7 @@ Tests: `backend/tests/test_analyzer.py`, `backend/tests/test_rules.py`, `backend
 
 ### usage-pattern-tracker — Usage Pattern Tracker
 
-Status: in_progress
+Status: done
 
 Acceptance:
 - Ingest Claude Code usage data (tokens consumed, requests, time)
